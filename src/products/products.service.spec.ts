@@ -221,13 +221,23 @@ describe('ProductsService — public catalog filters/sort/pagination (Loop 5)', 
     });
   });
 
+  it('computes an isNew field (createdAt within the last 30 days)', async () => {
+    mockAggregate([], [{ total: 0 }]);
+    await service.listPublicCatalog(tenantId, { page: 1, limit: 20 } as any);
+    const pipeline = productModel.aggregate.mock.calls[0][0];
+    const addFieldsStage = pipeline.find((s: any) => s.$addFields?.isNew);
+    expect(addFieldsStage.$addFields.isNew).toEqual({
+      $gte: ['$createdAt', expect.any(Date)],
+    });
+  });
+
   it.each([
-    ['menor-preco', { inStock: -1, minVariantPrice: 1 }],
-    ['maior-preco', { inStock: -1, minVariantPrice: -1 }],
-    ['lancamentos', { inStock: -1, createdAt: -1 }],
-    ['relevancia', { inStock: -1, name: 1 }],
-    [undefined, { inStock: -1, name: 1 }],
-  ])('sort=%s produces the matching $sort stage with in-stock items always first', async (sort, expected) => {
+    ['menor-preco', { isNew: -1, inStock: -1, minVariantPrice: 1 }],
+    ['maior-preco', { isNew: -1, inStock: -1, minVariantPrice: -1 }],
+    ['lancamentos', { isNew: -1, inStock: -1, createdAt: -1 }],
+    ['relevancia', { isNew: -1, inStock: -1, name: 1 }],
+    [undefined, { isNew: -1, inStock: -1, name: 1 }],
+  ])('sort=%s produces the matching $sort stage with new arrivals, then in-stock items, always first', async (sort, expected) => {
     mockAggregate([], [{ total: 0 }]);
     await service.listPublicCatalog(tenantId, { sort, page: 1, limit: 20 } as any);
     const pipeline = productModel.aggregate.mock.calls[0][0];

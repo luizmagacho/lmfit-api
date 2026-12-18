@@ -1685,6 +1685,9 @@ export class ProductsService {
     // `inStock` = tem alguma variante com estoque > 0 — usado pra ordenar (com estoque primeiro)
     // e pro front decidir o acinzentado/badge "Esgotado", sem descartar as variações esgotadas
     // do payload (o cliente ainda precisa poder ver que a peça existe, só não pode comprar agora).
+    // `isNew` usa a mesma janela de 30 dias que `productIsNew()` no front (ProductGrid.tsx) —
+    // precisa bater pro badge "Lançamento" e a ordenação concordarem sobre o que é novidade.
+    const newCutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     pipeline.push({
       $addFields: {
         minVariantPrice: { $min: '$variants.price' },
@@ -1702,6 +1705,7 @@ export class ProductsService {
             0,
           ],
         },
+        isNew: { $gte: ['$createdAt', newCutoff] },
       },
     });
     const secondarySort: Record<string, 1 | -1> =
@@ -1712,9 +1716,10 @@ export class ProductsService {
           : sort === 'lancamentos'
             ? { createdAt: -1 }
             : { name: 1 };
-    // Com estoque sempre primeiro, depois o critério de ordenação escolhido — vale entre páginas
-    // (é ordenação no servidor, antes do $skip/$limit), não só dentro da página já carregada.
-    pipeline.push({ $sort: { inStock: -1, ...secondarySort } });
+    // Lançamentos sempre no topo, depois com estoque primeiro, depois o critério escolhido — vale
+    // entre páginas (é ordenação no servidor, antes do $skip/$limit), não só dentro da página já
+    // carregada, então se mantém correto com scroll infinito/paginação.
+    pipeline.push({ $sort: { isNew: -1, inStock: -1, ...secondarySort } });
 
     const countPipeline = [...pipeline, { $count: 'total' }];
     const skip = skipFromPage(page, limit);
