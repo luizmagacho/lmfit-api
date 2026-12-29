@@ -28,6 +28,10 @@ export class Product {
   @Prop({ trim: true })
   category?: string;
 
+  /** Subcategoria/marca da loja (ver `store-categories`). `category` segue sendo o tipo da peça. */
+  @Prop({ type: Types.ObjectId, ref: 'StoreCategory' })
+  storeCategoryId?: Types.ObjectId;
+
   @Prop({ type: Boolean, default: true })
   active: boolean;
 

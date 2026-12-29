@@ -2,6 +2,7 @@ import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CatalogService } from './catalog.service';
+import { StoreCategoriesService } from '../store-categories/store-categories.service';
 import { TenantId } from '../common/decorators/tenant-id.decorator';
 import { PublicCatalogQueryDto } from '../products/dto/public-catalog-query.dto';
 
@@ -13,7 +14,15 @@ import { PublicCatalogQueryDto } from '../products/dto/public-catalog-query.dto'
 @ApiTags('public-catalog')
 @Controller('public/catalog')
 export class CatalogController {
-  constructor(private readonly catalogService: CatalogService) {}
+  constructor(
+    private readonly catalogService: CatalogService,
+    private readonly storeCategories: StoreCategoriesService,
+  ) {}
+
+  @Get('store-categories')
+  listStoreCategories(@TenantId() tenantId: string) {
+    return this.storeCategories.listPublic(tenantId);
+  }
 
   @Get('categories')
   listCategories(@TenantId() tenantId: string) {
