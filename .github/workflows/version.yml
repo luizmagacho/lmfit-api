@@ -1,0 +1,35 @@
+name: Version
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Todo PR precisa subir a versão e registrar no CHANGELOG
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          base=$(git show "origin/$BASE_REF:package.json" | node -p "JSON.parse(require('fs').readFileSync(0)).version")
+          head=$(node -p "require('./package.json').version")
+          node -e 'const [h,b]=process.argv.slice(1).map(v=>v.split(".").map(Number)); if(!((h[0]-b[0]||h[1]-b[1]||h[2]-b[2])>0)){console.error("versão "+process.argv[1]+" precisa ser maior que "+process.argv[2]);process.exit(1)}' "$head" "$base"
+          grep -q "^## $head" CHANGELOG.md || { echo "CHANGELOG.md sem a seção ## $head"; exit 1; }
+
+  tag:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Marcar a versão publicada
+        run: |
+          v="v$(node -p "require('./package.json').version")"
+          git ls-remote --exit-code --tags origin "$v" >/dev/null || { git tag "$v" && git push origin "$v"; }
