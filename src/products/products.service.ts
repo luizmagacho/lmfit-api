@@ -597,6 +597,16 @@ export class ProductsService {
     await this.productModel.deleteOne({ tenantId: new Types.ObjectId(tenantId), _id: pid }).exec();
   }
 
+  /** Só aceita subcategoria do próprio lojista. Vazio = sem subcategoria. */
+  private async resolveStoreCategoryId(tenantId: string, id?: string): Promise<Types.ObjectId | undefined> {
+    if (!id) return undefined;
+    const found = await this.productModel.db
+      .collection('storecategories')
+      .findOne({ _id: new Types.ObjectId(id), tenantId: new Types.ObjectId(tenantId) });
+    if (!found) throw new BadRequestException('Subcategoria não encontrada');
+    return new Types.ObjectId(id);
+  }
+
   async createProduct(tenantId: string, dto: CreateProductDto) {
     const readyMade = this.resolveReadyMadePricing(dto);
     const computedPriceRetail = readyMade.priceRetail;
@@ -609,6 +619,7 @@ export class ProductsService {
       composition: dto.composition,
       careInstructions: dto.careInstructions,
       category: dto.category,
+      storeCategoryId: await this.resolveStoreCategoryId(tenantId, dto.storeCategoryId),
       active: dto.active ?? true,
       priceRetail: computedPriceRetail ?? dto.priceRetail ?? dto.price,
       priceWholesale: dto.priceWholesale,
@@ -1085,6 +1096,10 @@ export class ProductsService {
     if (dto.composition !== undefined) patch.composition = dto.composition;
     if (dto.careInstructions !== undefined) patch.careInstructions = dto.careInstructions;
     if (dto.category !== undefined) patch.category = dto.category;
+    if (dto.storeCategoryId !== undefined) {
+      // null grava null no `$set`, que é como o produto sai da marca.
+      patch.storeCategoryId = (await this.resolveStoreCategoryId(tenantId, dto.storeCategoryId)) ?? null;
+    }
     if (dto.active !== undefined) patch.active = dto.active;
     if (dto.priceRetail !== undefined) {
       patch.priceRetail = dto.priceRetail;

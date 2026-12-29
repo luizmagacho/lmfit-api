@@ -12,6 +12,7 @@ import {
   Min,
   MinLength,
   ValidateNested,
+  ValidateIf,
 } from 'class-validator';
 import { BrlMoney } from '../../common/money/brl-money.decorator';
 import { ProductVariantUpsertDto } from './product-variant-upsert.dto';
@@ -32,7 +33,9 @@ export class CreateProductDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Composição do tecido (ex.: "100% poliéster")' })
+  @ApiPropertyOptional({
+    description: 'Composição do tecido (ex.: "100% poliéster")',
+  })
   @IsOptional()
   @IsString()
   composition?: string;
@@ -46,6 +49,12 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   category?: string;
+
+  @ApiPropertyOptional({ description: 'Subcategoria (marca); vazio remove' })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== '')
+  @IsMongoId()
+  storeCategoryId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -61,7 +70,9 @@ export class CreateProductDto {
   @MinLength(1)
   sku?: string;
 
-  @ApiPropertyOptional({ description: 'Número ou string BRL / só dígitos como centavos' })
+  @ApiPropertyOptional({
+    description: 'Número ou string BRL / só dígitos como centavos',
+  })
   @IsOptional()
   @BrlMoney()
   @IsNumber()
@@ -74,7 +85,10 @@ export class CreateProductDto {
   @Min(0)
   quantityInStock?: number;
 
-  @ApiPropertyOptional({ description: 'Preço varejo no nível produto (fallback se variante não definir).' })
+  @ApiPropertyOptional({
+    description:
+      'Preço varejo no nível produto (fallback se variante não definir).',
+  })
   @IsOptional()
   @BrlMoney()
   @IsNumber()
@@ -97,7 +111,9 @@ export class CreateProductDto {
   @Min(0)
   minWholesaleQty?: number;
 
-  @ApiPropertyOptional({ description: 'Número ou string BRL / só dígitos como centavos' })
+  @ApiPropertyOptional({
+    description: 'Número ou string BRL / só dígitos como centavos',
+  })
   @IsOptional()
   @BrlMoney()
   @IsNumber()
@@ -105,7 +121,8 @@ export class CreateProductDto {
   compareAtPrice?: number;
 
   @ApiPropertyOptional({
-    description: 'URL canônica da imagem principal (HTTPS). Enviada após POST /products/images.',
+    description:
+      'URL canônica da imagem principal (HTTPS). Enviada após POST /products/images.',
   })
   @IsOptional()
   @IsUrl({ require_tld: false })
@@ -125,25 +142,40 @@ export class CreateProductDto {
   @IsString()
   barcode?: string;
 
-  @ApiPropertyOptional({ description: 'Peso em gramas para frete (Correios)', nullable: true })
+  @ApiPropertyOptional({
+    description: 'Peso em gramas para frete (Correios)',
+    nullable: true,
+  })
   @IsOptional()
   @IsNumber()
   @Min(0)
   weightGrams?: number;
 
-  @ApiPropertyOptional({ description: 'Largura da embalagem em cm, para cotação real de frete (Loop 27)', nullable: true })
+  @ApiPropertyOptional({
+    description:
+      'Largura da embalagem em cm, para cotação real de frete (Loop 27)',
+    nullable: true,
+  })
   @IsOptional()
   @IsNumber()
   @Min(0)
   widthCm?: number;
 
-  @ApiPropertyOptional({ description: 'Altura da embalagem em cm, para cotação real de frete (Loop 27)', nullable: true })
+  @ApiPropertyOptional({
+    description:
+      'Altura da embalagem em cm, para cotação real de frete (Loop 27)',
+    nullable: true,
+  })
   @IsOptional()
   @IsNumber()
   @Min(0)
   heightCm?: number;
 
-  @ApiPropertyOptional({ description: 'Comprimento da embalagem em cm, para cotação real de frete (Loop 27)', nullable: true })
+  @ApiPropertyOptional({
+    description:
+      'Comprimento da embalagem em cm, para cotação real de frete (Loop 27)',
+    nullable: true,
+  })
   @IsOptional()
   @IsNumber()
   @Min(0)
@@ -170,7 +202,9 @@ export class CreateProductDto {
   @IsEnum(['manufactured', 'ready_made'])
   sourceType?: 'manufactured' | 'ready_made';
 
-  @ApiPropertyOptional({ description: 'Preço de custo (obrigatório quando sourceType = ready_made).' })
+  @ApiPropertyOptional({
+    description: 'Preço de custo (obrigatório quando sourceType = ready_made).',
+  })
   @IsOptional()
   @BrlMoney()
   @IsNumber()
@@ -178,14 +212,18 @@ export class CreateProductDto {
   costPrice?: number;
 
   @ApiPropertyOptional({
-    description: 'Margem desejada sobre o custo, em % (ex.: 50 = venda por 1,5x o custo).',
+    description:
+      'Margem desejada sobre o custo, em % (ex.: 50 = venda por 1,5x o custo).',
   })
   @IsOptional()
   @IsNumber()
   @Min(0)
   markupPercent?: number;
 
-  @ApiPropertyOptional({ description: 'Fornecedor do item pronto (obrigatório quando sourceType = ready_made).' })
+  @ApiPropertyOptional({
+    description:
+      'Fornecedor do item pronto (obrigatório quando sourceType = ready_made).',
+  })
   @IsOptional()
   @IsMongoId()
   supplierId?: string;
