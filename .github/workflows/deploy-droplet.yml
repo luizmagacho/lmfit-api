@@ -52,13 +52,22 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Guardar a imagem em produção como :rollback
+        run: docker buildx imagetools create -t ghcr.io/${{ github.repository }}:rollback ghcr.io/${{ github.repository }}:latest
+
+      - name: Ler a versão
+        id: version
+        run: echo "v=v$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
       - name: Build and push Docker image
         uses: docker/build-push-action@v4
         with:
           context: .
           file: ./Dockerfile
           push: true
-          tags: ghcr.io/${{ github.repository }}:latest
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ steps.version.outputs.v }}
 
   deploy:
     needs: build-and-push

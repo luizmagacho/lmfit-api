@@ -43,6 +43,15 @@ function slugifyFromName(name: string): string {
   return s || 'produto';
 }
 
+/** Primeiro preço de atacado preenchido (> 0); vazio ou zero no cadastro cai para o varejo. */
+export function pickWholesale(retail: number, ...candidates: unknown[]): number {
+  for (const c of candidates) {
+    const n = Number(c ?? 0);
+    if (n > 0) return n;
+  }
+  return retail;
+}
+
 @Injectable()
 export class ProductsService {
   constructor(
@@ -179,17 +188,7 @@ export class ProductsService {
     o.price = retail;
     o.priceRetail = retail;
 
-    const pWholesale = product?.priceWholesale;
-    const vWholesale = o.priceWholesale;
-    let wholesale: number;
-    if (vWholesale !== undefined && vWholesale !== null && vWholesale !== '') {
-      wholesale = Number(vWholesale);
-    } else if (pWholesale !== undefined && pWholesale !== null && pWholesale !== '') {
-      wholesale = Number(pWholesale);
-    } else {
-      wholesale = retail;
-    }
-    o.priceWholesale = wholesale;
+    o.priceWholesale = pickWholesale(retail, o.priceWholesale, product?.priceWholesale);
 
     const minP = product?.minWholesaleQty;
     const minV = o.minWholesaleQty;
@@ -224,14 +223,7 @@ export class ProductsService {
       .exec();
 
     const priceRetail = Number(v.price ?? 0);
-    const vWholesale = v.priceWholesale;
-    const pWholesale = product?.priceWholesale;
-    const priceWholesale =
-      vWholesale !== undefined && vWholesale !== null
-        ? Number(vWholesale)
-        : pWholesale !== undefined && pWholesale !== null
-          ? Number(pWholesale)
-          : priceRetail;
+    const priceWholesale = pickWholesale(priceRetail, v.priceWholesale, product?.priceWholesale);
 
     const minV = v.minWholesaleQty;
     const minP = product?.minWholesaleQty;
@@ -271,14 +263,7 @@ export class ProductsService {
     for (const v of variants) {
       const product = productById.get(String(v.productId));
       const priceRetail = Number(v.price ?? 0);
-      const vWholesale = v.priceWholesale;
-      const pWholesale = product?.priceWholesale;
-      const priceWholesale =
-        vWholesale !== undefined && vWholesale !== null
-          ? Number(vWholesale)
-          : pWholesale !== undefined && pWholesale !== null
-            ? Number(pWholesale)
-            : priceRetail;
+      const priceWholesale = pickWholesale(priceRetail, v.priceWholesale, product?.priceWholesale);
       const minV = v.minWholesaleQty;
       const minP = product?.minWholesaleQty;
       const minWholesaleQty =
@@ -300,11 +285,7 @@ export class ProductsService {
     const vRetail = first ? Number(first.priceRetail ?? first.price ?? 0) : 0;
     const priceRetail =
       p.priceRetail !== undefined && p.priceRetail !== null ? Number(p.priceRetail) : vRetail;
-    let priceWholesale = priceRetail;
-    const pw = p.priceWholesale;
-    if (pw !== undefined && pw !== null && pw !== '') {
-      priceWholesale = Number(pw);
-    }
+    const priceWholesale = pickWholesale(priceRetail, p.priceWholesale);
     const minWholesaleQty =
       typeof p.minWholesaleQty === 'number' && !Number.isNaN(p.minWholesaleQty)
         ? Number(p.minWholesaleQty)

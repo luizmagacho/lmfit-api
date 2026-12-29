@@ -60,3 +60,21 @@ Look for endpoints referenced in the front-end that don't exist, or exist but re
 - `lmfit` tenant slug (inside Kivoni) has **enterprise plan** — all features unlocked
 - Seed credentials: `admin@kivoni.local` / `ChangeMe123!`
 - API port: 4000, start with `npm run start:dev`
+
+## Versionamento (obrigatório em todo PR)
+
+- Todo PR sobe a versão do `package.json` (1.0.1, 1.0.2, ...): `npm version <x.y.z> --no-git-tag-version`.
+- Registre a mudança em `CHANGELOG.md` numa seção `## x.y.z`.
+- O workflow `Version` reprova o PR sem isso e cria a tag `vx.y.z` no merge para a `main`.
+- Nada vai direto para a `main`.
+
+### Voltar uma versão
+No droplet, em `/opt/kivoni-api` (`vX.Y.Z` = versão desejada; `rollback` = imagem anterior ao último deploy):
+
+```bash
+docker pull ghcr.io/luizmagacho/lmfit-api:vX.Y.Z
+docker tag ghcr.io/luizmagacho/lmfit-api:vX.Y.Z ghcr.io/luizmagacho/lmfit-api:latest
+docker compose up -d
+```
+
+Depois reverta o PR no GitHub em um novo PR, com versão nova (senão o próximo deploy traz a mudança de volta).
