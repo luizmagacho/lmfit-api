@@ -139,15 +139,16 @@ export class UsersController {
   update(
     @Param('id') id: string,
     @Body() dto: UpdateUserDto,
+    @CurrentUser() user: JwtUserPayload,
     @TenantId() tenantId: string,
   ) {
-    return this.users.update(tenantId, id, dto);
+    return this.users.update(tenantId, id, dto, user.sub);
   }
 
   @Roles('admin')
   @Audited('users.remove')
   @Delete(':id')
-  remove(@Param('id') id: string, @TenantId() tenantId: string) {
-    return this.users.remove(tenantId, id);
+  remove(@Param('id') id: string, @CurrentUser() user: JwtUserPayload, @TenantId() tenantId: string) {
+    return this.users.remove(tenantId, id, user.sub);
   }
 }

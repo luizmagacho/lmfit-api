@@ -105,7 +105,7 @@ export class AuthService {
     }
     await this.passwordResetModel.deleteOne({ _id: doc._id }).exec();
 
-    await this.users.update(tenantId, String(doc.userId), { password: newPassword });
+    await this.users.update(tenantId, String(doc.userId), { password: newPassword }, String(doc.userId));
     await this.refreshModel.deleteMany({ userId: doc.userId }).exec();
 
     return { ok: true };

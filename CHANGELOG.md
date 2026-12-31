@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+- Segurança: cada administrador só acessa a própria loja nas rotas `/tenants`; criar, listar, apagar e mudar plano ficam restritos ao dono da plataforma.
+- A conta do dono da plataforma só pode ser alterada por ela mesma.
+
 ## 1.0.3
 
 - Nova rota `PATCH /tenants/current/identity`: nome, endereço (`<slug>.kivoni.com.br`) e título do catálogo, só da loja do login. Endereços antigos continuam funcionando.
