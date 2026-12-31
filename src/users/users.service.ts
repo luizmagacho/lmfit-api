@@ -1,4 +1,6 @@
+import { isPlatformOwner } from '../auth/platform-owner';
 import {
+  ForbiddenException,
   BadRequestException,
   ConflictException,
   Injectable,
@@ -294,7 +296,7 @@ export class UsersService {
             skipped++;
             continue;
           }
-          await this.update(tenantId, id, patch);
+          await this.update(tenantId, id, patch, createdBy);
           updated++;
         } else {
           if (!create) {
@@ -392,8 +394,10 @@ export class UsersService {
       password: string;
       assignedLocationId: string | null;
     }>,
+    actorId?: string,
   ) {
     if (!Types.ObjectId.isValid(id)) throw new NotFoundException('User not found');
+    this.assertMayChange(id, actorId);
     const update: Record<string, unknown> = {};
     const unset: Record<string, ''> = {};
     if (patch.name !== undefined) update.name = patch.name;
@@ -421,8 +425,16 @@ export class UsersService {
     return doc;
   }
 
-  async remove(tenantId: string, id: string) {
+  /** A conta do dono da plataforma abre todas as lojas: só ele mesmo a altera. */
+  private assertMayChange(id: string, actorId?: string): void {
+    if (isPlatformOwner(id) && actorId !== id) {
+      throw new ForbiddenException('Esta conta só pode ser alterada pelo próprio titular');
+    }
+  }
+
+  async remove(tenantId: string, id: string, actorId?: string) {
     if (!Types.ObjectId.isValid(id)) throw new NotFoundException('User not found');
+    this.assertMayChange(id, actorId);
     const res = await this.userModel
       .findOneAndDelete({ _id: new Types.ObjectId(id), tenantId: new Types.ObjectId(tenantId) })
       .exec();

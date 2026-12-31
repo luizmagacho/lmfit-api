@@ -21,6 +21,7 @@ import { BootstrapOwnerDto } from './dto/bootstrap-owner.dto';
 import { UsersService } from '../users/users.service';
 import { UpdateBrandingDto } from './dto/update-branding.dto';
 import { UpdateIdentityDto } from './dto/update-identity.dto';
+import { OwnTenantGuard, PlatformOwnerGuard } from '../auth/tenant-access.guard';
 import { TenantId } from '../common/decorators/tenant-id.decorator';
 import { UpdateFiscalConfigDto } from './dto/update-fiscal-config.dto';
 import { UpdateLoyaltyConfigDto } from './dto/update-loyalty-config.dto';
@@ -40,19 +41,21 @@ import { Audited } from '../audit/audited.decorator';
 
 @ApiTags('tenants')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, OwnTenantGuard)
 @Roles('admin')
 @Controller('tenants')
 @SkipSubscriptionCheck()
 export class TenantsController {
   constructor(private readonly tenants: TenantsService) {}
 
+  @UseGuards(PlatformOwnerGuard)
   @Audited('tenants.create')
   @Post()
   create(@Body() dto: CreateTenantDto) {
     return this.tenants.create(dto);
   }
 
+  @UseGuards(PlatformOwnerGuard)
   @Get()
   findAll(@Query() q: PaginationQueryDto) {
     return this.tenants.list(q.page, q.limit, q.search);
@@ -63,6 +66,7 @@ export class TenantsController {
     return this.tenants.findById(id);
   }
 
+  @UseGuards(PlatformOwnerGuard)
   @Audited('tenants.update')
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateTenantDto) {
@@ -118,6 +122,7 @@ export class TenantsController {
     return this.tenants.updateStorefrontConfig(id, dto);
   }
 
+  @UseGuards(PlatformOwnerGuard)
   @Audited('tenants.softDelete')
   @Delete(':id')
   async softDelete(@Param('id') id: string) {
