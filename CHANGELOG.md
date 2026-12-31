@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Nova rota `PATCH /tenants/current/identity`: nome, endereço (`<slug>.kivoni.com.br`) e título do catálogo, só da loja do login. Endereços antigos continuam funcionando.
+
 ## 1.0.2
 
 - Cadastro de subcategorias/marcas por lojista (`/store-categories`) e leitura pública (`/public/catalog/store-categories`).

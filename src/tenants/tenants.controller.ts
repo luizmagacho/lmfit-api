@@ -20,6 +20,8 @@ import { CreateTenantRequestDto } from './dto/create-tenant-request.dto';
 import { BootstrapOwnerDto } from './dto/bootstrap-owner.dto';
 import { UsersService } from '../users/users.service';
 import { UpdateBrandingDto } from './dto/update-branding.dto';
+import { UpdateIdentityDto } from './dto/update-identity.dto';
+import { TenantId } from '../common/decorators/tenant-id.decorator';
 import { UpdateFiscalConfigDto } from './dto/update-fiscal-config.dto';
 import { UpdateLoyaltyConfigDto } from './dto/update-loyalty-config.dto';
 import { UpdatePricingDisplayDto } from './dto/update-pricing-display.dto';
@@ -65,6 +67,13 @@ export class TenantsController {
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateTenantDto) {
     return this.tenants.update(id, dto);
+  }
+
+  /** Sem `:id` de propósito: só altera a loja do próprio login (o JwtAuthGuard confere). */
+  @Audited('tenants.updateIdentity')
+  @Patch('current/identity')
+  updateIdentity(@TenantId() tenantId: string, @Body() dto: UpdateIdentityDto) {
+    return this.tenants.updateIdentity(tenantId, dto);
   }
 
   @Audited('tenants.updateBranding')
