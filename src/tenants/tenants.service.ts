@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { skipFromPage } from '../common/dto/pagination-query.dto';
@@ -9,6 +10,8 @@ import type { UpdateLoyaltyConfigDto } from './dto/update-loyalty-config.dto';
 import type { UpdatePricingDisplayDto } from './dto/update-pricing-display.dto';
 import type { UpdateShippingConfigDto } from './dto/update-shipping-config.dto';
 import type { UpdateAnalyticsConfigDto } from './dto/update-analytics-config.dto';
+import type { UpdateIdentityDto } from './dto/update-identity.dto';
+import { MAX_PREVIOUS_SLUGS, RESERVED_SLUGS } from './slug-rules';
 import type { UpdateStorefrontConfigDto } from './dto/update-storefront-config.dto';
 import type { UpdateTenantDto } from './dto/update-tenant.dto';
 import { Tenant, type TenantDocument, type TenantPlan } from './schemas/tenant.schema';
@@ -89,9 +92,10 @@ export class TenantsService {
       return cached.tenant;
     }
 
-    const tenant = await this.tenantModel
-      .findOne({ slug })
-      .exec();
+    // O endereço atual tem prioridade; só depois vale um endereço antigo.
+    const tenant =
+      (await this.tenantModel.findOne({ slug }).exec()) ??
+      (await this.tenantModel.findOne({ previousSlugs: slug }).exec());
 
     if (tenant) {
       this.slugCache.set(slug, { tenant, expiresAt: now + CACHE_TTL_MS });
@@ -124,7 +128,16 @@ export class TenantsService {
 
   /* ----- create ----- */
 
+  private async assertSlugNotHeld(slug: string, ownId?: Types.ObjectId): Promise<void> {
+    const taken = await this.tenantModel.exists({
+      ...(ownId ? { _id: { $ne: ownId } } : {}),
+      $or: [{ slug }, { previousSlugs: slug }],
+    });
+    if (taken) throw new ConflictException('Esse endereço já está em uso');
+  }
+
   async create(dto: CreateTenantDto): Promise<TenantDocument> {
+    await this.assertSlugNotHeld(dto.slug);
     const doc = await this.tenantModel.create({
       slug: dto.slug,
       name: dto.name,
@@ -153,6 +166,38 @@ export class TenantsService {
   }
 
   /* ----- update branding only ----- */
+
+  async updateIdentity(id: string, dto: UpdateIdentityDto) {
+    if (!Types.ObjectId.isValid(id)) throw new NotFoundException();
+    const tenant = await this.tenantModel.findById(id).exec();
+    if (!tenant) throw new NotFoundException();
+
+    const setFields: Record<string, unknown> = {};
+    if (dto.name !== undefined) setFields['name'] = dto.name;
+    if (dto.catalogTitle !== undefined) setFields['storefront.catalogTitle'] = dto.catalogTitle;
+
+    if (dto.slug !== undefined && dto.slug !== tenant.slug) {
+      const previous = tenant.previousSlugs ?? [];
+      const goingBack = previous.includes(dto.slug);
+      if (!goingBack && RESERVED_SLUGS.has(dto.slug)) {
+        throw new ConflictException('Esse endereço é reservado pela plataforma');
+      }
+      if (!goingBack && previous.length >= MAX_PREVIOUS_SLUGS) {
+        throw new ConflictException('Limite de trocas de endereço atingido; fale com o suporte');
+      }
+      await this.assertSlugNotHeld(dto.slug, tenant._id as Types.ObjectId);
+      setFields['slug'] = dto.slug;
+      setFields['previousSlugs'] = [...new Set([...previous, tenant.slug])].filter((s) => s !== dto.slug);
+    }
+
+    const doc = await this.tenantModel.findByIdAndUpdate(id, { $set: setFields }, { new: true }).exec();
+    if (!doc) throw new NotFoundException();
+
+    // O cache é por endereço (atual e antigos).
+    this.slugCache.clear();
+    // Só o que a tela precisa: o documento do tenant carrega credenciais.
+    return { name: doc.name, slug: doc.slug, catalogTitle: doc.storefront?.catalogTitle ?? '' };
+  }
 
   async updateBranding(id: string, dto: UpdateBrandingDto): Promise<TenantDocument> {
     if (!Types.ObjectId.isValid(id)) throw new NotFoundException();

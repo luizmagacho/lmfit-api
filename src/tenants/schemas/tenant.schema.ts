@@ -125,6 +125,8 @@ export class StorefrontConfig {
   })
   themePreset: string;
   @Prop({ type: [String], default: [] }) announcements: string[];
+  /** Título do /catalogo (ex.: "Lançamentos"); vazio = "Catálogo". */
+  @Prop({ trim: true, maxlength: 40 }) catalogTitle?: string;
 
   // --- Home editorial em /catalogo (Loop 4 continuação) ---
   @Prop({ trim: true }) heroTitle?: string;
@@ -207,6 +209,10 @@ export type TenantDocument = HydratedDocument<Tenant>;
 export class Tenant {
   @Prop({ required: true, unique: true, lowercase: true, trim: true, index: true })
   slug: string;
+
+  /** Endereços antigos: continuam abrindo esta loja e nenhuma outra pode usá-los. */
+  @Prop({ type: [String], default: [], index: true })
+  previousSlugs?: string[];
 
   @Prop({ required: true })
   name: string;
